@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- Nothing is ever loaded from the internet: only this app's own files and pictures kept on the phone. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self'; script-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RefPad">
+<meta name="theme-color" content="#0E0E10">
+<meta name="description" content="Práctica de gestos y lector de libros de RefPad, sin conexión.">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+<title>RefPad</title>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+
+<!-- Library -->
+<main id="library" class="screen">
+  <header class="top">
+    <img src="icon-192.png" class="logo" alt="">
+    <h1>RefPad</h1>
+    <span id="storage" class="muted small"></span>
+  </header>
+
+  <section id="install" class="card hint" hidden>
+    <b>Instálala primero</b>
+    <p>En Safari toca <b>Compartir</b> <span class="share-glyph">⬆︎</span> y luego <b>Añadir a pantalla de inicio</b>.
+      Abre RefPad desde ese ícono e importa ahí tus libros: Safari y la app instalada guardan cosas por separado.</p>
+  </section>
+
+  <button id="btn-practice" class="primary big" disabled>
+    <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span class="t">Practicar</span>
+  </button>
+  <div class="row two">
+    <label class="btn" for="in-pack"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>Importar desde el PC</label>
+    <label class="btn" for="in-photos"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>Añadir fotos</label>
+  </div>
+  <input id="in-pack" class="file" type="file" accept=".zip,application/zip">
+  <input id="in-photos" class="file" type="file" accept="image/*" multiple>
+
+  <section id="empty" class="card">
+    <b>Cómo traer tus libros</b>
+    <ol>
+      <li>En RefPad del PC: menú <b>☰</b> → <b>Export to iPhone…</b>, marca los libros y guarda el archivo en
+        <b>iCloud Drive</b> (u OneDrive, Google Drive…).</li>
+      <li>Aquí toca <b>Importar desde el PC</b> y elige <i>RefPad iPhone.zip</i> en Archivos.</li>
+    </ol>
+    <p class="muted">Tus libros y fotos se guardan solo en este iPhone. La app funciona sin internet.</p>
+  </section>
+
+  <h2 id="h-books" hidden>Tu biblioteca</h2>
+  <ul id="books" class="list"></ul>
+  <p id="imported" class="muted small center"></p>
+</main>
+
+<!-- A book (or the photos): every page -->
+<section id="book" class="screen" hidden>
+  <header class="top sticky">
+    <button class="icon" data-back><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <h1 id="book-title" class="ellipsis"></h1>
+  </header>
+  <p id="book-sub" class="muted small"></p>
+  <div class="row two">
+    <button id="book-practise" class="btn primary">Practicar este libro</button>
+    <button id="book-toggle" class="btn"></button>
+  </div>
+  <div id="grid" class="grid"></div>
+  <button id="book-delete" class="btn danger wide">Borrar del iPhone</button>
+</section>
+
+<!-- Reading one page -->
+<section id="reader" class="screen dark" hidden>
+  <div class="stage" id="r-stage"><div class="zoom" id="r-zoom"><img id="r-img" alt=""></div></div>
+  <div class="bar-top">
+    <button class="icon" data-back><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
+    <span id="r-count" class="count"></span>
+    <button id="r-delete" class="icon" hidden title="Borrar esta foto"><svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg></button>
+  </div>
+  <div class="bar-bottom">
+    <button id="r-prev" class="icon"><svg viewBox="0 0 24 24"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+    <button id="r-practise" class="btn primary">Practicar desde aquí</button>
+    <button id="r-next" class="icon"><svg viewBox="0 0 24 24"><path d="M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>
+  </div>
+</section>
+
+<!-- Practice -->
+<section id="practice" class="screen dark" hidden>
+  <div class="stage" id="p-stage"><div class="zoom" id="p-zoom"><img id="p-img" alt=""></div></div>
+  <div id="p-memory" class="memory" hidden>Dibújala de memoria</div>
+  <div class="progress"><i id="p-progress"></i></div>
+  <div class="bar-top">
+    <button class="icon" data-back><svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button>
+    <div class="clock-box"><span id="p-clock" class="clock">0:00</span><span id="p-count" class="count"></span></div>
+    <button id="p-time" class="chip"><svg viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span id="p-time-t">1 min</span></button>
+  </div>
+  <span id="p-mini" class="mini-clock"></span>
+  <div class="bar-bottom">
+    <button id="p-restart" class="icon" title="Reiniciar la pose"><svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg></button>
+    <button id="p-prev" class="icon"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+    <button id="p-play" class="play"><svg viewBox="0 0 24 24"><path id="p-play-path" d="M8 5v14l11-7z"/></svg></button>
+    <button id="p-next" class="icon"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+    <button id="p-flip" class="icon toggle" title="Espejo"><svg viewBox="0 0 24 24"><path d="M15 21h2v-2h-2v2zm4-12h2V7h-2v2zM3 5v14c0 1.1.9 2 2 2h4v-2H5V5h4V3H5c-1.1 0-2 .9-2 2zm16-2v2h2c0-1.1-.9-2-2-2zm-8 20h2V1h-2v22zm8-6h2v-2h-2v2zM15 5h2V3h-2v2zm4 8h2v-2h-2v2zm0 8c1.1 0 2-.9 2-2h-2v2z"/></svg></button>
+    <button id="p-gray" class="icon toggle" title="Blanco y negro"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93V4.07c3.94.49 7 3.85 7 7.93s-3.06 7.44-7 7.93z"/></svg></button>
+  </div>
+</section>
+
+<!-- Time per pose and options -->
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card">
+    <h3>Tiempo por pose</h3>
+    <div id="chips" class="chips"></div>
+    <form id="custom-form" class="row custom">
+      <input id="custom" inputmode="decimal" autocomplete="off" placeholder="Tu tiempo: 7 · 2.5 · 1:30 · 90s">
+      <button class="btn">Usar</button>
+    </form>
+    <p id="custom-err" class="err small" hidden>Escribe de 5 segundos a 3 horas: 7, 1:30 o 90s</p>
+    <h3>Opciones</h3>
+    <label class="switch"><input id="opt-chime" type="checkbox"><span>Sonido al cambiar de pose</span></label>
+    <label class="switch"><input id="opt-memory" type="checkbox"><span>Modo memoria (se oculta y la dibujas de memoria)</span></label>
+    <label class="switch"><input id="opt-shuffle" type="checkbox"><span>Barajar siempre lo que añadas</span></label>
+    <div class="row two">
+      <button id="btn-shuffle" class="btn"><svg viewBox="0 0 24 24"><path d="M10.59 9.17 5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>Barajar ahora</button>
+      <button id="sheet-done" class="btn primary">Listo</button>
+    </div>
+  </div>
+</div>
+
+<div id="busy" class="busy" hidden>
+  <div class="card"><p id="busy-text">Un momento…</p><div class="bar"><i id="busy-bar"></i></div></div>
+</div>
+<div id="toast" class="toast" hidden></div>
+
+</body>
+</html>
